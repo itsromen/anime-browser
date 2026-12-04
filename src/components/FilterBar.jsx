@@ -62,7 +62,7 @@ export default function FilterBar({ f, patch }) {
         </div>
       </div>
     </div>
-    <div className="adv-bar">
+    <div className="more-bar">
       <button onClick={() => setOpen(!open)}>{open ? 'Hide' : 'More'} filters{advCount ? ` (${advCount})` : ''}</button>
     </div>
     {open && <AdvancedFilters f={f} patch={patch} />}

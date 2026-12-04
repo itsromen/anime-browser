@@ -65,11 +65,11 @@ function Taxonomy({ f, patch }) {
   return (
     <>
       <p className="muted">Click once to include (green), twice to exclude (red). Several included items must all match.</p>
-      <h3 className="adv-h">Genres</h3>
+      <h3 className="more-h">Genres</h3>
       <div className="tchips">{genres.map((g) => chip(g, f.genres, f.xgenres, 'genres', 'xgenres'))}</div>
 
       <hr />
-      <h3 className="adv-h">Tags</h3>
+      <h3 className="more-h">Tags</h3>
       <div className="tag-tools">
         <div className="rank">
           <div className="range-head">
@@ -96,8 +96,8 @@ function Taxonomy({ f, patch }) {
 
 export default function AdvancedFilters({ f, patch }) {
   return (
-    <section className="adv">
-      <div className="adv-top">
+    <section className="more-panel">
+      <div className="more-top">
         <label className="field">
           <span>Adult content</span>
           <select value={f.adult} onChange={(e) => patch({ adult: e.target.value })}>
