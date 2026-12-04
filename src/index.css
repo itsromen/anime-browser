@@ -1,0 +1,39 @@
+:root {
+  --bg: #0b1622;
+  --panel: #151f2e;
+  --text: #9fadbd;
+  --text-strong: #c9d7e5;
+  --accent: #3db4f2;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+button { font: inherit; color: var(--text-strong); background: var(--panel); border: 1px solid #243247; border-radius: 6px; padding: 8px 14px; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+
+.topbar { background: var(--panel); color: var(--text-strong); padding: 14px 24px; font-weight: 700; letter-spacing: 0.02em; }
+.page { max-width: 1400px; margin: 0 auto; padding: 24px; }
+.section { margin: 0 0 16px; font-size: 14px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-strong); }
+
+.grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 24px 20px; }
+@media (max-width: 1100px) { .grid { grid-template-columns: repeat(4, 1fr); } }
+@media (max-width: 760px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+@media (max-width: 520px) { .grid { grid-template-columns: repeat(2, 1fr); } }
+
+.card { display: block; color: inherit; text-decoration: none; }
+.cover { position: relative; aspect-ratio: 2 / 3; border-radius: 6px; overflow: hidden; }
+.cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.scores { position: absolute; left: 0; right: 0; bottom: 0; display: flex; gap: 6px; padding: 24px 8px 8px; background: linear-gradient(transparent, rgba(6, 12, 20, 0.85)); }
+.pill { font-size: 12px; font-weight: 700; padding: 2px 7px; border-radius: 4px; background: rgba(11, 22, 34, 0.85); color: var(--text-strong); }
+.pill.al { color: var(--accent); }
+.pill.mal { color: #9ec0ff; }
+.title { margin: 10px 0 2px; font-size: 14px; font-weight: 600; line-height: 1.3; color: var(--text-strong); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.card:hover .title { color: var(--accent); }
+.meta { margin: 0; font-size: 12px; }
+
+.skeleton { aspect-ratio: 2 / 3; border-radius: 6px; background: linear-gradient(90deg, var(--panel), #1c2a3d, var(--panel)); background-size: 200% 100%; animation: shimmer 1.4s infinite; }
+@keyframes shimmer { to { background-position: -200% 0; } }
+
+.pager { display: flex; justify-content: center; align-items: center; gap: 16px; margin: 32px 0; }
+.error { background: #3a1d24; color: #f3b5c0; padding: 12px 16px; border-radius: 6px; margin-bottom: 16px; }

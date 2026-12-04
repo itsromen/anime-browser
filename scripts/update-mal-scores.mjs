@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds / refreshes data/mal-scores.json from the Tenrai API (https://api.tenrai.org/v1),
+ * Builds / refreshes public/data/mal-scores.json from the Tenrai API (https://api.tenrai.org/v1),
  * the successor to the Jikan public API that was shut down on 1 Oct 2026. Same v4 schema.
  * Override the host with the MAL_API_BASE environment variable (e.g. a self-hosted Jikan).
  *
@@ -8,7 +8,7 @@
  *   node scripts/update-mal-scores.mjs --min-score 7    # core list only (rated 7+)
  *
  * Options:
- *   --out <file>      output file (default data/mal-scores.json)
+ *   --out <file>      output file (default public/data/mal-scores.json)
  *   --delay <ms>      pause between requests (default 1100 = under the 60/min public cap)
  *   --max-pages <n>   stop after n pages (handy for a quick test)
  *   --sfw             ask Jikan to leave out adult entries
@@ -29,7 +29,7 @@ const opt = (name, fallback = null) => {
 const has = (name) => argv.includes(`--${name}`);
 
 const BASE = (process.env.MAL_API_BASE ?? 'https://api.tenrai.org/v1').replace(/\/$/, '');
-const OUT = opt('out', 'data/mal-scores.json');
+const OUT = opt('out', 'public/data/mal-scores.json');
 const MIN_SCORE = opt('min-score');
 const DELAY_MS = Number(opt('delay', 1100));
 const MAX_PAGES = Number(opt('max-pages', Infinity));
