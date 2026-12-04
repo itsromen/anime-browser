@@ -1,0 +1,53 @@
+name: Update MAL scores
+
+on:
+  schedule:
+    - cron: '17 3 * * *' # every day at 03:17 UTC
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'core = rated 7+ only, full = whole catalog'
+        default: core
+        type: choice
+        options: [core, full]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: update-mal-scores
+  cancel-in-progress: false
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      MODE_INPUT: ${{ inputs.mode }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Update scores
+        run: |
+          if [ -n "$MODE_INPUT" ]; then MODE="$MODE_INPUT"
+          elif [ "$(date -u +%u)" = "7" ]; then MODE=full   # Sundays: whole catalog
+          else MODE=core; fi
+          echo "Mode: $MODE"
+          if [ "$MODE" = "full" ]; then
+            node scripts/update-mal-scores.mjs
+          else
+            node scripts/update-mal-scores.mjs --min-score 7
+          fi
+
+      - name: Commit updated scores
+        if: always() # keep partial progress too, the updater merges safely
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/mal-scores.json
+          git diff --cached --quiet || git commit -m "Update MAL scores ($(date -u +%F))"
+          git push
