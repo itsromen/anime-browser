@@ -21,7 +21,7 @@ concurrency:
 jobs:
   update:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     env:
       MODE_INPUT: ${{ inputs.mode }}
     steps:
@@ -31,23 +31,27 @@ jobs:
         with:
           node-version: 22
 
-      - name: Update scores
+      - name: Pick mode
+        id: mode
         run: |
           if [ -n "$MODE_INPUT" ]; then MODE="$MODE_INPUT"
           elif [ "$(date -u +%u)" = "7" ]; then MODE=full   # Sundays: whole catalog
           else MODE=core; fi
           echo "Mode: $MODE"
-          if [ "$MODE" = "full" ]; then
-            node scripts/update-mal-scores.mjs
-          else
-            node scripts/update-mal-scores.mjs --min-score 7
-          fi
+          if [ "$MODE" = "full" ]; then echo "args=" >> "$GITHUB_OUTPUT"; else echo "args=--min-score 7" >> "$GITHUB_OUTPUT"; fi
+
+      - name: Update anime scores
+        run: node scripts/update-mal-scores.mjs ${{ steps.mode.outputs.args }}
+
+      - name: Update manga scores
+        if: always() # a failure above must not skip manga
+        run: node scripts/update-mal-scores.mjs --type manga ${{ steps.mode.outputs.args }}
 
       - name: Commit updated scores
         if: always() # keep partial progress too, the updater merges safely
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/mal-scores.json
+          git add public/data/
           git diff --cached --quiet || git commit -m "Update MAL scores ($(date -u +%F))"
           git push

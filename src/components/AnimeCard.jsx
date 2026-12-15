@@ -1,18 +1,21 @@
 import { useMemo, useState } from 'react'
 import { cleanDescription } from '../utils/text.js'
 
-const FORMATS = { TV: 'TV', TV_SHORT: 'TV Short', MOVIE: 'Movie', SPECIAL: 'Special', OVA: 'OVA', ONA: 'ONA', MUSIC: 'Music' }
 const POP_WIDTH = 300 // keep in sync with .pop in index.css
 const POP_HEIGHT = 340
 
-export default function AnimeCard({ anime, mal }) {
+export default function AnimeCard({ anime, mal, kind }) {
   const [pos, setPos] = useState({ side: 'right', v: 'top' })
   const title = anime.title.english ?? anime.title.romaji
   // Weighted score when AniList has one; otherwise fall back to the plain mean (marked with *).
   const score = anime.averageScore ?? anime.meanScore
   const meanOnly = anime.averageScore == null && anime.meanScore != null
   const al = score != null ? (score / 10).toFixed(1) : '–'
-  const meta = [FORMATS[anime.format], anime.episodes && `${anime.episodes} ep`, anime.seasonYear].filter(Boolean).join(' · ')
+  const format = kind.formats.find(([k]) => k === anime.format)?.[1]
+  const counts = kind.key === 'manga'
+    ? [anime.chapters && `${anime.chapters} ch`, anime.volumes && `${anime.volumes} vol`]
+    : [anime.episodes && `${anime.episodes} ep`]
+  const meta = [format, ...counts, anime.seasonYear ?? anime.startDate?.year].filter(Boolean).join(' · ')
   const description = useMemo(() => cleanDescription(anime.description), [anime.description])
   const genres = anime.genres?.slice(0, 3) ?? []
 
@@ -28,7 +31,7 @@ export default function AnimeCard({ anime, mal }) {
   return (
     <a
       className="card"
-      href={`https://anilist.co/anime/${anime.id}`}
+      href={`${kind.siteBase}${anime.id}`}
       target="_blank"
       rel="noreferrer"
       onMouseEnter={place}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { FORMATS, STATUSES, SEASONS, COUNTRIES, SOURCES, SORTS, MIN_SCORES, MIN_POPS } from '../filters.js'
+import { SEASONS, COUNTRIES, SOURCES, SORTS, MIN_SCORES, MIN_POPS } from '../filters.js'
 
 const thisYear = new Date().getFullYear()
 const YEARS = Array.from({ length: thisYear + 2 - 1950 }, (_, i) => String(thisYear + 1 - i)).map((y) => [y, y])
@@ -18,7 +18,7 @@ function Select({ label, value, onChange, options, any = 'Any' }) {
 
 import AdvancedFilters from './AdvancedFilters.jsx'
 
-export default function FilterBar({ f, patch }) {
+export default function FilterBar({ f, patch, kind }) {
   const [text, setText] = useState(f.q)
   const [seenQ, setSeenQ] = useState(f.q)
   if (f.q !== seenQ) {
@@ -45,9 +45,9 @@ export default function FilterBar({ f, patch }) {
         <input type="search" value={text} onChange={(e) => setText(e.target.value)} placeholder="Title…" />
       </label>
       <Select label="Year" value={f.year} onChange={(v) => patch({ year: v })} options={YEARS} />
-      <Select label="Season" value={f.season} onChange={(v) => patch({ season: v })} options={SEASONS} />
-      <Select label="Format" value={f.format} onChange={(v) => patch({ format: v })} options={FORMATS} />
-      <Select label="Airing status" value={f.status} onChange={(v) => patch({ status: v })} options={STATUSES} />
+      {kind.season && <Select label="Season" value={f.season} onChange={(v) => patch({ season: v })} options={SEASONS} />}
+      <Select label="Format" value={f.format} onChange={(v) => patch({ format: v })} options={kind.formats} />
+      <Select label={kind.statusLabel} value={f.status} onChange={(v) => patch({ status: v })} options={kind.statuses} />
       <Select label="Country" value={f.country} onChange={(v) => patch({ country: v })} options={COUNTRIES} />
       <Select label="Source" value={f.source} onChange={(v) => patch({ source: v })} options={SOURCES} />
       <Select label="Min score" value={f.minScore} onChange={(v) => patch({ minScore: v })} options={MIN_SCORES} />
@@ -65,7 +65,7 @@ export default function FilterBar({ f, patch }) {
     <div className="more-bar">
       <button onClick={() => setOpen(!open)}>{open ? 'Hide' : 'More'} filters{advCount ? ` (${advCount})` : ''}</button>
     </div>
-    {open && <AdvancedFilters f={f} patch={patch} />}
+    {open && <AdvancedFilters f={f} patch={patch} kind={kind} />}
     </>
   )
 }

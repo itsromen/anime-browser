@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds / refreshes public/data/mal-scores.json from the Tenrai API (https://api.tenrai.org/v1),
+ * Builds / refreshes public/data/mal-scores.json (anime) or mal-scores-manga.json (manga) from the Tenrai API (https://api.tenrai.org/v1),
  * the successor to the Jikan public API that was shut down on 1 Oct 2026. Same v4 schema.
  * Override the host with the MAL_API_BASE environment variable (e.g. a self-hosted Jikan).
  *
@@ -8,9 +8,10 @@
  *   node scripts/update-mal-scores.mjs --min-score 7    # core list only (rated 7+)
  *
  * Options:
- *   --out <file>      output file (default public/data/mal-scores.json)
+ *   --out <file>      output file (default data/mal-scores.json)
  *   --delay <ms>      pause between requests (default 1100 = under the 60/min public cap)
  *   --max-pages <n>   stop after n pages (handy for a quick test)
+ *   --type <t>        anime (default) or manga; manga writes public/data/mal-scores-manga.json
  *   --sfw             ask Jikan to leave out adult entries
  *
  * Titles are fetched in descending score order, so a run that stops early still
@@ -29,7 +30,12 @@ const opt = (name, fallback = null) => {
 const has = (name) => argv.includes(`--${name}`);
 
 const BASE = (process.env.MAL_API_BASE ?? 'https://api.tenrai.org/v1').replace(/\/$/, '');
-const OUT = opt('out', 'public/data/mal-scores.json');
+const TYPE = opt('type', 'anime');
+if (!['anime', 'manga'].includes(TYPE)) {
+  console.error('--type must be anime or manga');
+  process.exit(1);
+}
+const OUT = opt('out', TYPE === 'manga' ? 'public/data/mal-scores-manga.json' : 'public/data/mal-scores.json');
 const MIN_SCORE = opt('min-score');
 const DELAY_MS = Number(opt('delay', 1100));
 const MAX_PAGES = Number(opt('max-pages', Infinity));
@@ -108,12 +114,12 @@ async function main() {
     let hasNext = true;
     while (hasNext && pages < MAX_PAGES) {
       params.set('page', String(page));
-      const json = await getJson(`${BASE}/anime?${params}`);
+      const json = await getJson(`${BASE}/${TYPE}?${params}`);
 
       if (page === 1) {
         const total = json.pagination?.items?.total;
         const lastPage = json.pagination?.last_visible_page;
-        console.log(`MAL reports ${total ?? '?'} matching anime${lastPage ? ` (~${lastPage} pages, ~${Math.ceil((lastPage * (DELAY_MS + 300)) / 60000)} min)` : ''}`);
+        console.log(`MAL reports ${total ?? '?'} matching ${TYPE}${lastPage ? ` (~${lastPage} pages, ~${Math.ceil((lastPage * (DELAY_MS + 300)) / 60000)} min)` : ''}`);
         if (!json.data?.length) throw new Error('First page came back empty, aborting');
       }
 

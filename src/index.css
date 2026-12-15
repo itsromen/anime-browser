@@ -106,3 +106,8 @@ select { appearance: none; padding-right: 36px; background-repeat: no-repeat; ba
 .linkbtn { background: none; border: 0; padding: 0; color: var(--accent); font-size: 13px; }
 .linkbtn:hover:not(:disabled) { text-decoration: underline; }
 .check { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text-strong); min-height: 40px; }
+
+.topbar { display: flex; align-items: center; gap: 22px; }
+.brand { color: var(--text-strong); margin-right: 8px; }
+.navlink { padding: 4px 0; border-bottom: 2px solid transparent; color: var(--text) !important; }
+.navlink.active { color: var(--text-strong) !important; border-bottom-color: var(--accent); }

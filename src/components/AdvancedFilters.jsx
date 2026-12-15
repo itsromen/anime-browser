@@ -94,7 +94,7 @@ function Taxonomy({ f, patch }) {
   )
 }
 
-export default function AdvancedFilters({ f, patch }) {
+export default function AdvancedFilters({ f, patch, kind }) {
   return (
     <section className="more-panel">
       <div className="more-top">
@@ -110,8 +110,8 @@ export default function AdvancedFilters({ f, patch }) {
           <input type="checkbox" checked={f.doujin} onChange={(e) => patch({ doujin: e.target.checked })} /> Doujin only
         </label>
         <RangeSlider label="Year range" min={RANGES.year[0]} max={RANGES.year[1]} from={f.yFrom} to={f.yTo} onCommit={(a, b) => patch({ yFrom: a, yTo: b })} />
-        <RangeSlider label="Episodes" min={RANGES.ep[0]} max={RANGES.ep[1]} from={f.epFrom} to={f.epTo} onCommit={(a, b) => patch({ epFrom: a, epTo: b })} />
-        <RangeSlider label="Duration (min)" min={RANGES.dur[0]} max={RANGES.dur[1]} from={f.durFrom} to={f.durTo} onCommit={(a, b) => patch({ durFrom: a, durTo: b })} />
+        <RangeSlider label={kind.r1.label} min={kind.r1.min} max={kind.r1.max} from={f.epFrom} to={f.epTo} onCommit={(a, b) => patch({ epFrom: a, epTo: b })} />
+        <RangeSlider label={kind.r2.label} min={kind.r2.min} max={kind.r2.max} from={f.durFrom} to={f.durTo} onCommit={(a, b) => patch({ durFrom: a, durTo: b })} />
       </div>
       <hr />
       <Taxonomy f={f} patch={patch} />

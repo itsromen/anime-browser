@@ -1,6 +1,6 @@
 // Filter state lives in the URL query string. Defaults are simply "not in the URL".
-export const FORMATS = [['TV', 'TV Show'], ['MOVIE', 'Movie'], ['TV_SHORT', 'TV Short'], ['SPECIAL', 'Special'], ['OVA', 'OVA'], ['ONA', 'ONA'], ['MUSIC', 'Music']]
-export const STATUSES = [['RELEASING', 'Airing'], ['FINISHED', 'Finished'], ['NOT_YET_RELEASED', 'Not yet aired'], ['CANCELLED', 'Cancelled']]
+const ANIME_FORMATS = [['TV', 'TV Show'], ['MOVIE', 'Movie'], ['TV_SHORT', 'TV Short'], ['SPECIAL', 'Special'], ['OVA', 'OVA'], ['ONA', 'ONA'], ['MUSIC', 'Music']]
+const ANIME_STATUSES = [['RELEASING', 'Airing'], ['FINISHED', 'Finished'], ['NOT_YET_RELEASED', 'Not yet aired'], ['CANCELLED', 'Cancelled']]
 export const SEASONS = [['WINTER', 'Winter'], ['SPRING', 'Spring'], ['SUMMER', 'Summer'], ['FALL', 'Fall']]
 export const COUNTRIES = [['JP', 'Japan'], ['KR', 'South Korea'], ['CN', 'China'], ['TW', 'Taiwan']]
 export const SOURCES = [
@@ -13,8 +13,27 @@ export const MIN_SCORES = [['6', '6.0+'], ['6.5', '6.5+'], ['7', '7.0+'], ['7.5'
 export const MIN_POPS = [['1000', '1k+'], ['5000', '5k+'], ['10000', '10k+'], ['25000', '25k+'], ['50000', '50k+'], ['100000', '100k+']]
 
 const THIS_YEAR = new Date().getFullYear()
-export const RANGES = { year: [1970, THIS_YEAR + 1], ep: [0, 150], dur: [0, 170] } // [min, max]; max = "no upper limit"
+export const RANGES = { year: [1970, THIS_YEAR + 1] } // [min, max]; max = "no upper limit"
 export const DEFAULT_TAG_RANK = 18
+
+// Everything that differs between the anime and manga browsers.
+// Range slot 1 = episodes / chapters, slot 2 = duration / volumes (URL keys epFrom/epTo and durFrom/durTo).
+export const KINDS = {
+  anime: {
+    key: 'anime', type: 'ANIME', label: 'Anime', path: '/browse', siteBase: 'https://anilist.co/anime/', malFile: 'mal-scores.json',
+    season: true, formats: ANIME_FORMATS, statusLabel: 'Airing status', statuses: ANIME_STATUSES,
+    r1: { label: 'Episodes', min: 0, max: 150, from: 'episodes_greater', to: 'episodes_lesser' },
+    r2: { label: 'Duration (min)', min: 0, max: 170, from: 'duration_greater', to: 'duration_lesser' },
+  },
+  manga: {
+    key: 'manga', type: 'MANGA', label: 'Manga', path: '/manga', siteBase: 'https://anilist.co/manga/', malFile: 'mal-scores-manga.json',
+    season: false, formats: [['MANGA', 'Manga'], ['NOVEL', 'Light Novel'], ['ONE_SHOT', 'One Shot']], statusLabel: 'Publishing status',
+    statuses: [['RELEASING', 'Publishing'], ['FINISHED', 'Finished'], ['NOT_YET_RELEASED', 'Not yet published'], ['CANCELLED', 'Cancelled'], ['HIATUS', 'Hiatus']],
+    r1: { label: 'Chapters', min: 0, max: 500, from: 'chapters_greater', to: 'chapters_lesser' },
+    r2: { label: 'Volumes', min: 0, max: 50, from: 'volumes_greater', to: 'volumes_lesser' },
+  },
+}
+
 const list = (v) => (v ? v.split('|').filter(Boolean) : [])
 const one = (v) => (v ? v.split(',')[0] : '') // single value (tolerates old comma URLs)
 
@@ -62,11 +81,14 @@ export function applyPatch(sp, patch) {
 }
 
 // Note: AniList's "_greater" filters include the boundary value (tested: 8.5+ must send 85, not 84).
-export function toVariables(f, perPage = 24) {
-  const v = { page: f.page, perPage, isAdult: false, sort: [`${f.sort}${f.asc ? '' : '_DESC'}`, f.sort === 'POPULARITY' ? 'SCORE_DESC' : 'POPULARITY_DESC'] } // 2nd key breaks ties so pages never repeat
+export function toVariables(f, kind, perPage = 24) {
+  const v = { type: kind.type, page: f.page, perPage, isAdult: false, sort: [`${f.sort}${f.asc ? '' : '_DESC'}`, f.sort === 'POPULARITY' ? 'SCORE_DESC' : 'POPULARITY_DESC'] } // 2nd key breaks ties so pages never repeat
   if (f.q) v.search = f.q
-  if (f.year) v.seasonYear = Number(f.year)
-  if (f.season) v.season = f.season
+  if (f.year) {
+    if (kind.season) v.seasonYear = Number(f.year)
+    else v.startDate_like = `${f.year}%` // manga have no seasons: match the start year instead
+  }
+  if (f.season && kind.season) v.season = f.season
   if (f.format) v.format = f.format
   if (f.status) v.status = f.status
   if (f.country) v.countryOfOrigin = f.country
@@ -85,23 +107,23 @@ export function toVariables(f, perPage = 24) {
   // Ranges only exist when a handle was moved off its default; each side is independent.
   if (f.yFrom) v.startDate_greater = Number(f.yFrom) * 10000 - 1 // dates are YYYYMMDD ints
   if (f.yTo) v.startDate_lesser = Number(f.yTo) * 10000 + 1232
-  if (f.epFrom) v.episodes_greater = Number(f.epFrom)
-  if (f.epTo) v.episodes_lesser = Number(f.epTo)
-  if (f.durFrom) v.duration_greater = Number(f.durFrom)
-  if (f.durTo) v.duration_lesser = Number(f.durTo)
+  if (f.epFrom) v[kind.r1.from] = Number(f.epFrom)
+  if (f.epTo) v[kind.r1.to] = Number(f.epTo)
+  if (f.durFrom) v[kind.r2.from] = Number(f.durFrom)
+  if (f.durTo) v[kind.r2.to] = Number(f.durTo)
   return v
 }
 
 const label = (opts, v) => opts.find(([k]) => k === v)?.[1] ?? v
 
 // One removable chip per active filter: [text, patch that clears it]
-export function activeChips(f) {
+export function activeChips(f, kind) {
   const chips = []
   if (f.q) chips.push([`“${f.q}”`, { q: '' }])
   if (f.year) chips.push([f.year, { year: '' }])
-  if (f.season) chips.push([label(SEASONS, f.season), { season: '' }])
-  if (f.format) chips.push([label(FORMATS, f.format), { format: '' }])
-  if (f.status) chips.push([label(STATUSES, f.status), { status: '' }])
+  if (f.season && kind.season) chips.push([label(SEASONS, f.season), { season: '' }])
+  if (f.format) chips.push([label(kind.formats, f.format), { format: '' }])
+  if (f.status) chips.push([label(kind.statuses, f.status), { status: '' }])
   if (f.country) chips.push([label(COUNTRIES, f.country), { country: '' }])
   if (f.source) chips.push([label(SOURCES, f.source), { source: '' }])
   if (f.minScore) chips.push([`Score ${f.minScore}+`, { minScore: '' }])
@@ -114,8 +136,8 @@ export function activeChips(f) {
     if (a || b) chips.push([`${name} ${a || min}–${b || `${max}+`}`, { [ka]: '', [kb]: '' }])
   }
   rng('Year', f.yFrom, f.yTo, RANGES.year, 'yFrom', 'yTo')
-  rng('Episodes', f.epFrom, f.epTo, RANGES.ep, 'epFrom', 'epTo')
-  rng('Duration', f.durFrom, f.durTo, RANGES.dur, 'durFrom', 'durTo')
+  rng(kind.r1.label, f.epFrom, f.epTo, [kind.r1.min, kind.r1.max], 'epFrom', 'epTo')
+  rng(kind.r2.label, f.durFrom, f.durTo, [kind.r2.min, kind.r2.max], 'durFrom', 'durTo')
   if (f.doujin) chips.push(['Doujin only', { doujin: false }])
   if (f.adult) chips.push([f.adult === 'only' ? 'Adult only' : 'Adult included', { adult: '' }])
   return chips

@@ -6,15 +6,17 @@ query ($page: Int, $perPage: Int, $sort: [MediaSort], $search: String, $seasonYe
        $averageScore_greater: Int, $popularity_greater: Int, $isAdult: Boolean, $isLicensed: Boolean,
        $genre_in: [String], $genre_not_in: [String], $tag_in: [String], $tag_not_in: [String], $minimumTagRank: Int,
        $startDate_greater: FuzzyDateInt, $startDate_lesser: FuzzyDateInt, $episodes_greater: Int, $episodes_lesser: Int,
-       $duration_greater: Int, $duration_lesser: Int) {
+       $duration_greater: Int, $duration_lesser: Int,
+       $type: MediaType, $year: String, $chapters_greater: Int, $chapters_lesser: Int, $volumes_greater: Int, $volumes_lesser: Int) {
   Page(page: $page, perPage: $perPage) {
     pageInfo { total currentPage lastPage hasNextPage }
-    media(type: ANIME, sort: $sort, search: $search, seasonYear: $seasonYear, season: $season,
+    media(type: $type, sort: $sort, startDate_like: $year, search: $search, seasonYear: $seasonYear, season: $season,
           format: $format, status: $status, countryOfOrigin: $countryOfOrigin, source: $source,
           averageScore_greater: $averageScore_greater, popularity_greater: $popularity_greater, isAdult: $isAdult, isLicensed: $isLicensed,
           genre_in: $genre_in, genre_not_in: $genre_not_in, tag_in: $tag_in, tag_not_in: $tag_not_in, minimumTagRank: $minimumTagRank,
           startDate_greater: $startDate_greater, startDate_lesser: $startDate_lesser, episodes_greater: $episodes_greater,
-          episodes_lesser: $episodes_lesser, duration_greater: $duration_greater, duration_lesser: $duration_lesser) {
+          episodes_lesser: $episodes_lesser, duration_greater: $duration_greater, duration_lesser: $duration_lesser,
+          chapters_greater: $chapters_greater, chapters_lesser: $chapters_lesser, volumes_greater: $volumes_greater, volumes_lesser: $volumes_lesser) {
       id
       idMal
       title { romaji english }
@@ -24,6 +26,9 @@ query ($page: Int, $perPage: Int, $sort: [MediaSort], $search: String, $seasonYe
       format
       episodes
       seasonYear
+      chapters
+      volumes
+      startDate { year }
       status
       genres
       description

@@ -9,35 +9,35 @@ import AnimeCard from '../components/AnimeCard.jsx'
 
 const PER_PAGE = 24 // 6 columns x 4 rows
 
-export default function BrowsePage() {
+export default function BrowsePage({ kind }) {
   const [sp, setSp] = useSearchParams()
   const f = useMemo(() => parseFilters(sp), [sp])
   const patch = (p, replace = false) => setSp(applyPatch(sp, p), { replace })
-  const chips = activeChips(f)
+  const chips = activeChips(f, kind)
 
   const anime = useQuery({
-    queryKey: ['browse', toVariables(f, PER_PAGE)],
-    queryFn: () => fetchBrowsePage(toVariables(f, PER_PAGE)),
+    queryKey: ['browse', toVariables(f, kind, PER_PAGE)],
+    queryFn: () => fetchBrowsePage(toVariables(f, kind, PER_PAGE)),
     placeholderData: keepPreviousData,
   })
   // Exact result count, on demand (AniList's own total is unreliable with score/popularity filters).
-  const countVars = Object.fromEntries(Object.entries(toVariables(f, PER_PAGE)).filter(([k]) => k !== 'page' && k !== 'perPage'))
+  const countVars = Object.fromEntries(Object.entries(toVariables(f, kind, PER_PAGE)).filter(([k]) => k !== 'page' && k !== 'perPage'))
   const count = useQuery({ queryKey: ['count', countVars], queryFn: () => countResults(countVars), enabled: false, staleTime: Infinity, retry: false })
   const pages = count.data ? Math.max(1, Math.ceil(count.data.total / PER_PAGE)) : null
-  const mal = useQuery({ queryKey: ['mal-scores'], queryFn: loadMalScores, staleTime: Infinity })
+  const mal = useQuery({ queryKey: ['mal-scores', kind.key], queryFn: () => loadMalScores(kind), staleTime: Infinity })
 
   useEffect(() => {
     window.scrollTo({ top: 0 })
   }, [f.page])
   useEffect(() => {
-    localStorage.setItem('lastBrowse', sp.toString()) // "Browse" reopens where you left off
-  }, [sp])
+    localStorage.setItem(`lastBrowse-${kind.key}`, sp.toString()) // "Browse" reopens where you left off
+  }, [sp, kind.key])
 
   const items = anime.data?.media ?? []
 
   return (
     <main className="page">
-      <FilterBar f={f} patch={patch} />
+      <FilterBar f={f} patch={patch} kind={kind} />
 
       {chips.length > 0 && (
         <div className="chips">
@@ -68,7 +68,7 @@ export default function BrowsePage() {
       <div className="grid">
         {anime.isPending
           ? Array.from({ length: PER_PAGE }, (_, i) => <div key={i} className="skeleton" />)
-          : items.map((a) => <AnimeCard key={a.id} anime={a} mal={lookupMal(mal.data, a.idMal)} />)}
+          : items.map((a) => <AnimeCard key={a.id} anime={a} mal={lookupMal(mal.data, a.idMal)} kind={kind} />)}
       </div>
       {anime.isSuccess && items.length === 0 && <p className="empty">No anime match these filters.</p>}
 
